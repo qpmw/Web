@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loading…</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#09090b;--card:#131316;--card2:#1c1c21;--line:#2a2a31;--mid:#a1a1aa;--fg:#fafafa}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(80rem 36rem at 50% -12rem,#26262d,transparent 70%),var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+a{color:inherit;text-decoration:none}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:999px;padding:10px 22px;background:var(--card);color:var(--fg);font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--mid);transform:translateY(-1px)}
+.btn.solid{background:linear-gradient(180deg,#fff,#d4d4d8);border-color:#fff;color:#09090b}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{display:grid;place-items:center;padding:24px;text-align:center}
+main{width:min(100%,460px);padding:44px 28px;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px #0009}
+#icon{width:64px;height:64px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--bg)}
+h1{margin:18px 0 6px;font-size:clamp(1.5rem,6vw,2rem);line-height:1.2}
+p{margin:0;color:var(--mid)}
+#code{font:.8rem ui-monospace,monospace;margin-top:12px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<svg id="icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 3 2 21h20L12 3Zm0 7v5m0 3v.01"/></svg>
+<h1 id="title">Loading…</h1>
+<p id="text"></p>
+<p id="code"></p>
+<nav id="actions" hidden><button class="btn solid" onclick="location.reload()">Try again</button><a class="btn" href="#/">Go home</a></nav>
+</main>
+<noscript>Please enable JavaScript to view this site.</noscript>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://dkrbsvunwfqzlshtejds.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_DBGSEMre5sppPMM2Liom7w_PCxDxX0q';
+
+  // #/about opens the "about" page; no hash opens "home"
+  const route = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+  const slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
+
+  // Added to the end of every page so navigation keeps working
+  function router() {
+    addEventListener('hashchange', (e) => {
+      const isRoute = (url) => new URL(url).hash.startsWith('#/');
+      if (isRoute(e.newURL) || !new URL(e.newURL).hash) location.reload();
+    });
+    // In-page links such as #contact
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (href.startsWith('#/')) return;
+      e.preventDefault();
+      const el = document.getElementById(href.slice(1));
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  async function getPage(name) {
+    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html&slug=eq.${encodeURIComponent(name)}`;
+    const res = await fetch(url, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw Object.assign(new Error(body.message || res.statusText), { status: res.status, code: body.code });
+    }
+    return (await res.json())[0];
+  }
+
+  function render(page) {
+    const script = `<script>(${router})();<\/script>`;
+    document.open();
+    document.write(page.html + script);
+    document.close();
+    if (page.title) document.title = page.title;
+  }
+
+  function describe(err) {
+    if (!navigator.onLine) return ['You are offline', 'Check your internet connection, then try again.'];
+    if (err.status === 404 && err.code === 'PGRST205') return ['Database not set up', 'The pages table was not found. Run the setup SQL in Supabase.'];
+    if (err.status === 401 || err.status === 403) return ['Access denied', 'The site is not allowed to read the pages. Check the API key and the table grants.'];
+    if (err.status === 429) return ['Too many requests', 'Wait a moment, then try again.'];
+    if (err.status === 540) return ['Project paused', 'The database is paused. The site owner can restore it from the Supabase dashboard.'];
+    if (err.status >= 500) return ['Server error', 'The database is not responding properly. Try again in a few minutes.'];
+    if (!err.status) return ['Connection failed', 'The database could not be reached. It may be paused, or your network may be blocking it.'];
+    return ['Something went wrong', 'The page could not be loaded.'];
+  }
+
+  function showError([title, text], code) {
+    const el = (id) => document.getElementById(id);
+    document.title = title;
+    el('title').textContent = title;
+    el('text').textContent = text;
+    el('code').textContent = code ? `Error code: ${code}` : '';
+    el('icon').removeAttribute('hidden');
+    el('actions').hidden = false;
+    router();
+  }
+
+  getPage(slug)
+    .then((page) => {
+      if (page) render(page);
+      else showError(['Page not found', `There is no page at "${slug}" yet.`], 404);
+    })
+    .catch((err) => {
+      console.error(err);
+      showError(describe(err), err.code || err.status);
+    });
+})();
+</script>
+</body>
+</html>
