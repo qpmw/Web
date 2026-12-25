@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://dkrbsvunwfqzlshtejds.supabase.co" crossorigin>
-<title>My Site</title>
+<title>My Site – create and share HTML pages</title>
+<meta name="description" content="My Site lets you create, edit and publish simple HTML pages and files.">
 <style>
   :root{color-scheme:dark}
-  body{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}
+  body{margin:0;min-height:100vh;padding:24px;box-sizing:border-box;text-align:center;display:grid;place-content:center;justify-items:center;gap:18px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}
   .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(#0000,#fff);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);animation:spin .9s linear infinite}
   .name{font-weight:700;letter-spacing:.3em;animation:pulse 1.4s ease-in-out infinite alternate}
   @keyframes spin{to{transform:rotate(1turn)}}
@@ -18,8 +19,10 @@
 </head>
 <body>
 <div class="ring" role="status" aria-label="Loading"></div>
-<div class="name">MY SITE</div>
-<noscript>Please enable JavaScript.</noscript>
+<h1 class="name">My Site</h1>
+<p style="max-width:52ch;line-height:1.6;margin:0">My Site is a free web app for creating, editing and publishing simple HTML pages and text files. You can read about it and view published pages without an account. Signing in (email, Google or GitHub) is only needed to create and manage your own pages; we use your email, name and profile picture to identify your account.</p>
+<p style="margin:0"><a style="color:#fff" href="privacy.html">Privacy Policy</a> · <a style="color:#fff" href="terms.html">Terms of Service</a></p>
+<noscript>JavaScript is needed to use the app.</noscript>
 <script>
 (() => {
   const SUPABASE_URL = 'https://dkrbsvunwfqzlshtejds.supabase.co';
@@ -140,7 +143,6 @@
 
   go();
 })();
-  console.log("v3");
 </script>
 </body>
 </html>
