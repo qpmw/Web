@@ -241,7 +241,24 @@
       if (mine !== turn) return; // the visitor already moved on
       if (page.owner) return showUser(page, content);
       write(content);
-      if (page.title) document.title = page.title;
+      if (page.title) document.title = page.title + ' — Web';
+      const seoDescription = (page.seo_description || document.head.querySelector('meta[name="description"]')?.content || '').trim().slice(0, 320);
+      if (seoDescription) setSeoMeta('description', seoDescription);
+      const noIndexPages = new Set(['admin-backup', 'assets/app.css', 'assets/app.js', 'assets/logo', 'files', 'login', 'messages', 'my-pages', 'profile', 'settings', 'support']);
+      setSeoMeta('robots', noIndexPages.has(slug) ? 'noindex,nofollow' : 'index,follow');
+      setSeoMeta('og:title', (page.title || 'Web') + ' — Web', true);
+      setSeoMeta('og:description', seoDescription, true);
+      setSeoMeta('og:type', 'website', true);
+      const canonicalUrl = new URL(location.pathname, location.origin);
+      if (slug !== 'home') canonicalUrl.searchParams.set('page', slug);
+      let canonicalLink = document.head.querySelector('link[rel="canonical"]');
+      if (!canonicalLink) {
+        canonicalLink = document.createElement('link');
+        canonicalLink.rel = 'canonical';
+        document.head.append(canonicalLink);
+      }
+      canonicalLink.href = canonicalUrl.href;
+      setSeoMeta('og:url', canonicalUrl.href, true);
       scrollTo(0, 0);
     } catch (err) {
       console.error(err);
