@@ -59,8 +59,8 @@
     try {
       theme = localStorage.getItem('web-theme') === 'light' ? 'light' : 'dark';
     } catch { /* Keep the dark default when storage is unavailable. */ }
-    html = html.replace(/<html\\b([^>]*)>/i, (_match, attrs) => {
-      const cleanAttrs = attrs.replace(/\\sdata-theme=(["']).*?\\1/ig, '');
+    html = html.replace(/<html\b([^>]*)>/i, (_match, attrs) => {
+      const cleanAttrs = attrs.replace(/\sdata-theme=(["']).*?\1/ig, '');
       return '<html' + cleanAttrs + ' data-theme="' + theme + '">';
     });
     document.open();
