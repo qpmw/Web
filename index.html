@@ -72,7 +72,7 @@
   async function getPage(name) {
     const hit = cache.get(name);
     if (hit && Date.now() - hit.time < 60000) return hit.page;
-    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html&slug=eq.${encodeURIComponent(name)}`;
+    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html,published,seo_description&slug=eq.${encodeURIComponent(name)}`;
     const res = await fetch(url, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
     if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status });
     const page = (await res.json())[0];
@@ -102,7 +102,16 @@
     document.addEventListener('click', onClick);
   }
   function onHash() {
-    if (!location.hash || location.hash.startsWith('#/')) go();
+    if (!location.hash || location.hash.startsWith('#/')) {
+      // Once an app-internal hash route is chosen, stop treating the SEO query
+      // parameter as the active public page.
+      if (location.hash.startsWith('#/') && location.search) {
+        const currentUrl = new URL(location.href);
+        currentUrl.searchParams.delete('page');
+        history.replaceState(null, '', currentUrl.pathname + currentUrl.search + location.hash);
+      }
+      go();
+    }
   }
   function onClick(e) {
     const a = e.target.closest('a[href^="#"]');
@@ -137,9 +146,36 @@
   }
 
   // User files run in a sandbox: they cannot read the visitor's session
+  function setSeoMeta(name, value, property = false) {
+    if (!value) return;
+    const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+    let node = document.head.querySelector(selector);
+    if (!node) {
+      node = document.createElement('meta');
+      node.setAttribute(property ? 'property' : 'name', name);
+      document.head.append(node);
+    }
+    node.setAttribute('content', value);
+  }
+
   function showUser(page, content) {
     write(shell);
-    document.title = page.title || slug;
+    const parsed = new DOMParser().parseFromString(content, 'text/html');
+    const pageTitle = (page.title || parsed.title || slug).trim();
+    const pageDescription = (page.seo_description || parsed.querySelector('meta[name="description"]')?.content || '').trim().slice(0, 320);
+    const publicUrl = new URL(location.pathname, location.origin);
+    publicUrl.searchParams.set('page', slug);
+    const canonical = publicUrl.href;
+    document.title = pageTitle + ' — Web';
+    setSeoMeta('description', pageDescription);
+    setSeoMeta('robots', page.published ? 'index,follow' : 'noindex,nofollow');
+    setSeoMeta('og:title', pageTitle, true);
+    setSeoMeta('og:description', pageDescription, true);
+    setSeoMeta('og:type', 'website', true);
+    setSeoMeta('og:url', canonical, true);
+    let canonicalLink = document.head.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) { canonicalLink = document.createElement('link'); canonicalLink.rel = 'canonical'; document.head.append(canonicalLink); }
+    canonicalLink.href = canonical;
     const bar = Object.assign(document.createElement('a'), { href: '#/', textContent: '← Web · user-created page' });
     // A media address holds a link to the uploaded file
     const link = content.trim();
@@ -154,6 +190,7 @@
     const view = document.createElement(isHtml ? 'iframe' : 'pre');
     if (isHtml) {
       view.sandbox = 'allow-scripts allow-top-navigation-by-user-activation';
+      view.title = pageTitle;
       view.style.cssText = 'flex:1;border:0;background:#fff';
       view.srcdoc = `<base href="${location.origin + location.pathname}" target="_top">` + content;
     } else {
@@ -190,7 +227,10 @@
 
   async function go() {
     const mine = ++turn;
-    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+    const queryPage = new URLSearchParams(location.search).get('page');
+    const route = location.hash.startsWith('#/')
+      ? location.hash.slice(2)
+      : (queryPage || '');
     slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
     try {
       const page = await getPage(slug);
