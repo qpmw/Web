@@ -98,6 +98,17 @@
     return data || { status: 'not_found' };
   }
 
+  function trackPageView(name) {
+    if (!name || name.startsWith('assets/')) return;
+    fetch('https://dkrbsvunwfqzlshtejds.supabase.co/functions/v1/page-analytics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+      body: JSON.stringify({ slug: name }),
+      keepalive: true,
+      cache: 'no-store'
+    }).catch((error) => console.warn('Could not record this page view:', error));
+  }
+
   const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
 
   // Replaces the document without reloading index.html, then restores navigation
@@ -273,20 +284,12 @@
       }
       const content = page.owner ? await include(page.user_html) : await withAssets(page.html);
       if (mine !== turn) return; // the visitor already moved on
-      if (page.owner) return showUser(page, content);
-      write(content);
-      if (!page.owner && !slug.startsWith('assets/')) {
-        fetch('https://dkrbsvunwfqzlshtejds.supabase.co/functions/v1/page-analytics', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_KEY
-          },
-          body: JSON.stringify({ slug }),
-          keepalive: true,
-          cache: 'no-store'
-        }).catch((error) => console.warn('Could not record this page view:', error));
+      if (page.owner) {
+        if (page.published && page.visibility === 'public' && page.moderation_status !== 'blocked') trackPageView(slug);
+        return showUser(page, content);
       }
+      write(content);
+      if (!page.owner && !slug.startsWith('assets/')) trackPageView(slug);
       if (page.title) document.title = page.title + ' — Web';
       const seoDescription = (page.seo_description || document.head.querySelector('meta[name="description"]')?.content || '').trim().slice(0, 320);
       if (seoDescription) setSeoMeta('description', seoDescription);
