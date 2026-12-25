@@ -60,10 +60,16 @@
     <noscript>JavaScript is needed to use the app.</noscript>
   </main>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
 (() => {
   const SUPABASE_URL = 'https://dkrbsvunwfqzlshtejds.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_DBGSEMre5sppPMM2Liom7w_PCxDxX0q';
+  // Reuse one Supabase client from the boot screen onward. This preserves the
+  // signed-in user's access token so Pro-only private pages remain owner-readable.
+  const db = window.siteDb || (window.siteDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  }));
   const cache = new Map();
   let slug = '', turn = 0;
   window.clearPages = () => cache.clear();
@@ -72,12 +78,23 @@
   async function getPage(name) {
     const hit = cache.get(name);
     if (hit && Date.now() - hit.time < 60000) return hit.page;
-    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html,published,seo_description&slug=eq.${encodeURIComponent(name)}`;
-    const res = await fetch(url, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
+    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html,published,seo_description,visibility,moderation_status,moderation_reason&slug=eq.${encodeURIComponent(name)}`;
+    const headers = { apikey: SUPABASE_KEY };
+    const { data: authData } = await db.auth.getSession().catch(() => ({ data: { session: null } }));
+    const accessToken = authData?.session?.access_token;
+    if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+    const res = await fetch(url, { headers, cache: 'no-store' });
     if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status });
     const page = (await res.json())[0];
     if (page) cache.set(name, { page, time: Date.now() });
     return page;
+  }
+
+  async function getPublicPageStatus(name) {
+    if (!name.startsWith('add/')) return { status: 'not_found' };
+    const { data, error } = await db.rpc('get_public_page_status', { p_slug: name });
+    if (error) throw error;
+    return data || { status: 'not_found' };
   }
 
   const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
@@ -236,7 +253,23 @@
     slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
     try {
       const page = await getPage(slug);
-      if (!page) { if (mine === turn) showError('Page not found', `There is no page at "${slug}" yet.`); return; }
+      if (!page) {
+        if (mine !== turn) return;
+        if (slug.startsWith('add/')) {
+          try {
+            const state = await getPublicPageStatus(slug);
+            if (state.status === 'blocked') { showError('Website blocked', 'This website was blocked by an administrator. Reason: ' + (state.reason || 'No reason was provided.')); return; }
+            if (state.status === 'private') { showError('Private website', 'This website is private and can only be opened by its owner.'); return; }
+            if (state.status === 'draft_owner') { showError('Website is not published', 'This page is still a private draft.'); return; }
+          } catch (statusError) { console.warn('Could not read the public website status:', statusError); }
+        }
+        showError('Page not found', 'There is no page at "' + slug + '" yet.');
+        return;
+      }
+      if (page.owner && page.moderation_status === 'blocked') {
+        showError('Website blocked', 'This website was blocked by an administrator. Reason: ' + (page.moderation_reason || 'No reason was provided.'));
+        return;
+      }
       const content = page.owner ? await include(page.user_html) : await withAssets(page.html);
       if (mine !== turn) return; // the visitor already moved on
       if (page.owner) return showUser(page, content);
