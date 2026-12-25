@@ -3,76 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loading…</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://dkrbsvunwfqzlshtejds.supabase.co" crossorigin>
+<title>My Site</title>
 <style>
-:root{color-scheme:dark;--bg:#09090b;--card:#131316;--card2:#1c1c21;--line:#2a2a31;--mid:#a1a1aa;--fg:#fafafa}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(80rem 36rem at 50% -12rem,#26262d,transparent 70%),var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;line-height:1.6}
-a{color:inherit;text-decoration:none}
-svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:999px;padding:10px 22px;background:var(--card);color:var(--fg);font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer;transition:.2s}
-.btn:hover{border-color:var(--mid);transform:translateY(-1px)}
-.btn.solid{background:linear-gradient(180deg,#fff,#d4d4d8);border-color:#fff;color:#09090b}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body{display:grid;place-items:center;padding:24px;text-align:center}
-main{width:min(100%,460px);padding:44px 28px;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px #0009}
-#icon{width:64px;height:64px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--bg)}
-h1{margin:18px 0 6px;font-size:clamp(1.5rem,6vw,2rem);line-height:1.2}
-p{margin:0;color:var(--mid)}
-#code{font:.8rem ui-monospace,monospace;margin-top:12px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
-[hidden]{display:none!important}
+  :root{color-scheme:dark}
+  body{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}
+  .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(#0000,#fff);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);animation:spin .9s linear infinite}
+  .name{font-weight:700;letter-spacing:.3em;animation:pulse 1.4s ease-in-out infinite alternate}
+  @keyframes spin{to{transform:rotate(1turn)}}
+  @keyframes pulse{from{opacity:.25}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.ring,.name{animation-duration:4s}}
 </style>
 </head>
 <body>
-<main>
-<svg id="icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 3 2 21h20L12 3Zm0 7v5m0 3v.01"/></svg>
-<h1 id="title">Loading…</h1>
-<p id="text"></p>
-<p id="code"></p>
-<nav id="actions" hidden><button class="btn solid" onclick="location.reload()">Try again</button><a class="btn" href="#/">Go home</a></nav>
-</main>
-<noscript>Please enable JavaScript to view this site.</noscript>
+<div class="ring" role="status" aria-label="Loading"></div>
+<div class="name">MY SITE</div>
+<noscript>Please enable JavaScript.</noscript>
 <script>
 (() => {
   const SUPABASE_URL = 'https://dkrbsvunwfqzlshtejds.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_DBGSEMre5sppPMM2Liom7w_PCxDxX0q';
+  const cache = new Map();
+  let slug = '', turn = 0;
+  window.clearPages = () => cache.clear();
 
-  // #/about opens the "about" page; no hash opens "home"
-  const route = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
-  const slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
-
-  // Added to the end of every page so navigation keeps working
-  function router() {
-    addEventListener('hashchange', (e) => {
-      const isRoute = (url) => new URL(url).hash.startsWith('#/');
-      if (isRoute(e.newURL) || !new URL(e.newURL).hash) location.reload();
-    });
-    // In-page links such as #contact
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest('a[href^="#"]');
-      if (!a) return;
-      const href = a.getAttribute('href');
-      if (href.startsWith('#/')) return;
-      e.preventDefault();
-      const el = document.getElementById(href.slice(1));
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    });
-  }
-
+  // Each row is downloaded once and kept in memory for 60 seconds
   async function getPage(name) {
+    const hit = cache.get(name);
+    if (hit && Date.now() - hit.time < 60000) return hit.page;
     const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html&slug=eq.${encodeURIComponent(name)}`;
     const res = await fetch(url, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw Object.assign(new Error(body.message || res.statusText), { status: res.status, code: body.code });
-    }
-    return (await res.json())[0];
+    if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status });
+    const page = (await res.json())[0];
+    if (page) cache.set(name, { page, time: Date.now() });
+    return page;
   }
 
-  // User pages run in a sandbox: they cannot read the visitor's session
+  const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
+
+  // Replaces the document without reloading index.html, then restores navigation
+  function write(html) {
+    document.open();
+    document.write(html);
+    document.close();
+    addEventListener('hashchange', onHash);
+    document.addEventListener('click', onClick);
+  }
+  function onHash() {
+    if (!location.hash || location.hash.startsWith('#/')) go();
+  }
+  function onClick(e) {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute('href').startsWith('#/')) return;
+    e.preventDefault();
+    document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const shell = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}a,button{color:#fafafa;background:none;border:1px solid #2a2a31;border-radius:999px;padding:8px 20px;font:inherit;text-decoration:none;cursor:pointer}</style></head><body></body></html>';
+
+  // Site CSS and JavaScript are stored in Supabase
+  async function withAssets(html) {
+    const [css, js] = await Promise.all([getPage('assets/app.css'), getPage('assets/app.js')]);
+    if (css) html = html.replace(/<link[^>]*app\.css[^>]*>/, () => `<style>${css.html}</style>`);
+    if (js) html = html.replace(/<script src="app\.js[^"]*"><\/script>/, () => `<script>${safe(js.html)}<\/script>`);
+    return html;
+  }
+
   // Lets a user page use <link href="add/x.css"> and <script src="add/x.js">
   async function include(html) {
     const tags = /<link\b[^>]*href=["'](add\/[^"']+\.css)["'][^>]*>|<script\b[^>]*src=["'](add\/[^"']+\.js)["'][^>]*>\s*<\/script>/gi;
@@ -80,85 +77,70 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
     const files = await Promise.all(found.map((m) => getPage(m[1] || m[2])));
     found.forEach((m, i) => {
       const code = files[i]?.user_html || '';
-      const inline = m[1] ? `<style>${code}</style>` : `<script>${code.replace(/<\/script/gi, '<\\/script')}<\/script>`;
-      html = html.replace(m[0], () => inline);
+      html = html.replace(m[0], () => m[1] ? `<style>${code}</style>` : `<script>${safe(code)}<\/script>`);
     });
     return html;
   }
 
-  // Site CSS and JavaScript are stored in Supabase too
-  async function withAssets(html) {
-    const [css, js] = await Promise.all([getPage('assets/app.css'), getPage('assets/app.js')]);
-    if (css) html = html.replace(/<link[^>]*app\.css[^>]*>/, () => `<style>${css.html}</style>`);
-    if (js) html = html.replace(/<script src="app\.js[^"]*"><\/script>/, () => `<script>${js.html.replace(/<\/script/gi, '<\\/script')}<\/script>`);
-    return html;
-  }
-
-  async function renderUser(page) {
-    const base = location.origin + location.pathname;
+  // User files run in a sandbox: they cannot read the visitor's session
+  function showUser(page, content) {
+    write(shell);
     document.title = page.title || slug;
-    document.body.textContent = '';
-    document.body.style.cssText = 'display:flex;flex-direction:column;height:100vh;padding:0;margin:0';
-    const bar = document.createElement('a');
-    bar.href = '#/'; bar.textContent = '← My Site · user-created page';
-    bar.style.cssText = 'border:0;border-radius:0;padding:6px;font-size:.85rem';
+    const bar = Object.assign(document.createElement('a'), { href: '#/', textContent: '← My Site · user-created page' });
     const isHtml = /\.html?$/.test(slug) || (!/\.[a-z0-9]+$/.test(slug) && page.user_html.trimStart().startsWith('<'));
-    const frame = document.createElement(isHtml ? 'iframe' : 'pre');
+    const view = document.createElement(isHtml ? 'iframe' : 'pre');
     if (isHtml) {
-      frame.sandbox = 'allow-scripts allow-top-navigation-by-user-activation';
-      frame.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
-      frame.srcdoc = `<base href="${base}" target="_top">` + await include(page.user_html);
+      view.sandbox = 'allow-scripts allow-top-navigation-by-user-activation';
+      view.style.cssText = 'flex:1;border:0;background:#fff';
+      view.srcdoc = `<base href="${location.origin + location.pathname}" target="_top">` + content;
     } else {
-      frame.style.cssText = 'flex:1;margin:0;padding:16px;overflow:auto;text-align:left;white-space:pre-wrap';
-      frame.textContent = page.user_html;
+      view.style.cssText = 'margin:0;padding:16px;white-space:pre-wrap';
+      view.textContent = content;
     }
-    document.body.append(bar, frame);
-    router();
+    document.body.append(bar, view);
   }
 
-  async function render(page) {
-    if (page.owner) return renderUser(page);
-    page.html = await withAssets(page.html);
-    const script = `<script>(${router})();<\/script>`;
-    document.open();
-    document.write(page.html + script);
-    document.close();
-    if (page.title) document.title = page.title;
+  function showError(title, text) {
+    write(shell);
+    document.title = title;
+    document.body.style.cssText = 'align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px';
+    const h = Object.assign(document.createElement('h1'), { textContent: title });
+    const p = Object.assign(document.createElement('p'), { textContent: text });
+    const retry = Object.assign(document.createElement('button'), { textContent: 'Try again', onclick: go });
+    const home = Object.assign(document.createElement('a'), { href: '#/', textContent: 'Go home' });
+    document.body.append(h, p, retry, home);
   }
 
   function describe(err) {
-    if (!navigator.onLine) return ['You are offline', 'Check your internet connection, then try again.'];
-    if (err.status === 404 && err.code === 'PGRST205') return ['Database not set up', 'The pages table was not found. Run the setup SQL in Supabase.'];
-    if (err.status === 401 || err.status === 403) return ['Access denied', 'The site is not allowed to read the pages. Check the API key and the table grants.'];
+    if (!navigator.onLine) return ['You are offline', 'Check your connection, then try again.'];
+    if (err.status === 401 || err.status === 403) return ['Access denied', 'The site is not allowed to read this page.'];
     if (err.status === 429) return ['Too many requests', 'Wait a moment, then try again.'];
-    if (err.status === 540) return ['Project paused', 'The database is paused. The site owner can restore it from the Supabase dashboard.'];
-    if (err.status >= 500) return ['Server error', 'The database is not responding properly. Try again in a few minutes.'];
-    if (!err.status) return ['Connection failed', 'The database could not be reached. It may be paused, or your network may be blocking it.'];
-    return ['Something went wrong', 'The page could not be loaded.'];
+    if (err.status >= 500) return ['Server error', 'The database is not responding. It may be paused.'];
+    return ['Something went wrong', `The page could not be loaded (${err.status || 'connection failed'}).`];
   }
 
-  function showError([title, text], code) {
-    const el = (id) => document.getElementById(id);
-    document.title = title;
-    el('title').textContent = title;
-    el('text').textContent = text;
-    el('code').textContent = code ? `Error code: ${code}` : '';
-    el('icon').removeAttribute('hidden');
-    el('actions').hidden = false;
-    router();
-  }
-
-  getPage(slug)
-    .then((page) => {
-      if (page) render(page);
-      else showError(['Page not found', `There is no page at "${slug}" yet.`], 404);
-    })
-    .catch((err) => {
+  async function go() {
+    const mine = ++turn;
+    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+    slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
+    try {
+      const page = await getPage(slug);
+      if (!page) { if (mine === turn) showError('Page not found', `There is no page at "${slug}" yet.`); return; }
+      const content = page.owner ? await include(page.user_html) : await withAssets(page.html);
+      if (mine !== turn) return; // the visitor already moved on
+      if (page.owner) return showUser(page, content);
+      write(content);
+      if (page.title) document.title = page.title;
+      scrollTo(0, 0);
+    } catch (err) {
       console.error(err);
-      showError(describe(err), err.code || err.status);
-    });
+      if (mine === turn) showError(...describe(err));
+    }
+  }
+
+  go();
 })();
-  console.log(2);
+  console.log("v3");
 </script>
 </body>
 </html>
