@@ -63,7 +63,7 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
   }
 
   async function getPage(name) {
-    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html&slug=eq.${encodeURIComponent(name)}`;
+    const url = `${SUPABASE_URL}/rest/v1/pages?select=title,html,owner,user_html&slug=eq.${encodeURIComponent(name)}`;
     const res = await fetch(url, { headers: { apikey: SUPABASE_KEY }, cache: 'no-store' });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
@@ -72,7 +72,53 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
     return (await res.json())[0];
   }
 
-  function render(page) {
+  // User pages run in a sandbox: they cannot read the visitor's session
+  // Lets a user page use <link href="add/x.css"> and <script src="add/x.js">
+  async function include(html) {
+    const tags = /<link\b[^>]*href=["'](add\/[^"']+\.css)["'][^>]*>|<script\b[^>]*src=["'](add\/[^"']+\.js)["'][^>]*>\s*<\/script>/gi;
+    const found = [...html.matchAll(tags)];
+    const files = await Promise.all(found.map((m) => getPage(m[1] || m[2])));
+    found.forEach((m, i) => {
+      const code = files[i]?.user_html || '';
+      const inline = m[1] ? `<style>${code}</style>` : `<script>${code.replace(/<\/script/gi, '<\\/script')}<\/script>`;
+      html = html.replace(m[0], () => inline);
+    });
+    return html;
+  }
+
+  // Site CSS and JavaScript are stored in Supabase too
+  async function withAssets(html) {
+    const [css, js] = await Promise.all([getPage('assets/app.css'), getPage('assets/app.js')]);
+    if (css) html = html.replace(/<link[^>]*app\.css[^>]*>/, () => `<style>${css.html}</style>`);
+    if (js) html = html.replace(/<script src="app\.js[^"]*"><\/script>/, () => `<script>${js.html.replace(/<\/script/gi, '<\\/script')}<\/script>`);
+    return html;
+  }
+
+  async function renderUser(page) {
+    const base = location.origin + location.pathname;
+    document.title = page.title || slug;
+    document.body.textContent = '';
+    document.body.style.cssText = 'display:flex;flex-direction:column;height:100vh;padding:0;margin:0';
+    const bar = document.createElement('a');
+    bar.href = '#/'; bar.textContent = '← My Site · user-created page';
+    bar.style.cssText = 'border:0;border-radius:0;padding:6px;font-size:.85rem';
+    const isHtml = /\.html?$/.test(slug) || (!/\.[a-z0-9]+$/.test(slug) && page.user_html.trimStart().startsWith('<'));
+    const frame = document.createElement(isHtml ? 'iframe' : 'pre');
+    if (isHtml) {
+      frame.sandbox = 'allow-scripts allow-top-navigation-by-user-activation';
+      frame.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
+      frame.srcdoc = `<base href="${base}" target="_top">` + await include(page.user_html);
+    } else {
+      frame.style.cssText = 'flex:1;margin:0;padding:16px;overflow:auto;text-align:left;white-space:pre-wrap';
+      frame.textContent = page.user_html;
+    }
+    document.body.append(bar, frame);
+    router();
+  }
+
+  async function render(page) {
+    if (page.owner) return renderUser(page);
+    page.html = await withAssets(page.html);
     const script = `<script>(${router})();<\/script>`;
     document.open();
     document.write(page.html + script);
