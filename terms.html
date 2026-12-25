@@ -1,9 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Terms of Service – Web</title>
-<style>body{max-width:720px;margin:auto;padding:24px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;line-height:1.7}a{color:#fff}h2{font-size:1.15rem;margin-top:28px}</style></head><body>
-<p><a href="./">← Web</a></p><h1>Web – Terms of Service</h1><p>Last updated: December 25, 2026</p>
-<p>Web lets you create, edit and publish simple HTML pages and text files. By using it you agree to these terms.</p>
-<h2>Your account and content</h2><p>You are responsible for your account and what you publish. You keep ownership of your content and allow us to store it and show what you publish.</p>
-<h2>Not allowed</h2><p>Illegal content; phishing or impersonation; malware; harassment or spam; infringing others’ rights; accessing other users’ data or disrupting the service. Sexual content involving minors and non-consensual intimate imagery, including AI-generated imagery, are strictly prohibited. You may not use this site or any Google service connected to it to create or share such material.</p>
-<h2>Moderation and AI</h2><p>We may remove content or accounts that break these terms. The optional Claude and GPT features use your own API key, at your cost and under Anthropic’s or OpenAI’s terms. Check AI output before publishing.</p>
-<h2>No warranty</h2><p>The service is free and provided as is. It may change or stop, so keep copies of your content. To the extent the law allows, we are not liable for resulting damage.</p>
-<h2>Contact</h2><p>Site owner: <a href="https://github.com/qpmw">github.com/qpmw</a></p></body></html>
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Terms for using Web Studio to create, edit, publish and share web pages and files.">
+<link rel="icon" href="data:,">
+<title>Terms of Service — Web Studio</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('web-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}</script>
+<style>
+:root{color-scheme:dark;--bg:#090a12;--card:#151827;--line:#30364b;--fg:#f4f6ff;--muted:#a4acc3;--accent:#a99bff}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f6fb;--card:#fff;--line:#e1e5ef;--fg:#171a2a;--muted:#68728a;--accent:#6554d9}
+*{box-sizing:border-box}body{max-width:820px;margin:auto;padding:clamp(18px,4vw,36px);background:var(--bg);color:var(--fg);font:16px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-underline-offset:3px}header{margin:0 0 24px}header a{text-decoration:none}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.04em;line-height:1.1;margin:.3em 0}h2{font-size:1.13rem;margin:0 0 8px}p{color:var(--muted);margin:8px 0 0}.eyebrow{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--accent)}.panel{margin:12px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<header><a href="./">← Web Studio</a><p class="eyebrow">Terms</p><h1>Terms of service</h1><p>Last updated: December 25, 2026.</p></header>
+<section class="panel"><h2>Using the service</h2><p>Web Studio provides browser-based tools for creating, editing, saving and sharing small websites and files. The service is provided as available and may change, be interrupted or become unavailable. Keep independent copies of important work.</p></section>
+<section class="panel"><h2>Your account and content</h2><p>You retain ownership of content you create. You are responsible for your account and for ensuring that anything you publish is lawful and does not infringe another person's rights. Published pages and uploaded public files may be accessed by anyone with their links.</p></section>
+<section class="panel"><h2>Prohibited use</h2><p>Do not use the service for phishing, impersonation, malware, spam, harassment, unlawful content, unauthorized access to other users' data, or activity that disrupts the service or violates others' rights or safety. Sexual content involving minors and non-consensual intimate imagery are prohibited, including AI-generated versions.</p></section>
+<section class="panel"><h2>AI tools and third-party services</h2><p>AI assistance is optional and requires an API key you provide. Prompts and the current editor content are sent to the provider you select. DeepSeek requests are relayed through an authenticated Supabase Edge Function; Claude and OpenAI requests are sent directly from your browser to their APIs. Keys are kept in browser tab storage and are not saved in the site's database. API usage is billed separately by the selected provider. You are responsible for reviewing AI-generated code and content before publishing it; generated output may be inaccurate, insecure or unsuitable.</p></section>
+<section class="panel"><h2>Moderation and security</h2><p>Content that violates these terms or threatens the security, rights or availability of the service may be restricted or removed. Do not place secret API keys, passwords, private customer data or credentials in page source code, published pages or prompts.</p></section>
+<section class="panel"><h2>No warranty and liability</h2><p>The service is provided “as is” and without a guarantee of uninterrupted availability or permanent content retention. To the extent permitted by applicable law, the service owner is not liable for indirect or consequential loss arising from use or unavailability of the service. These terms do not limit rights that cannot legally be excluded.</p></section>
+<footer>For help or account questions, visit <a href="./#/support">Support</a>. You can also read the <a href="./privacy.html">Privacy policy</a>.</footer>
+</body></html>
