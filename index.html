@@ -86,7 +86,8 @@
     const res = await fetch(url, { headers, cache: 'no-store' });
     if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status });
     const page = (await res.json())[0];
-    if (page) cache.set(name, { page, time: Date.now() });
+    // Community pages are not cached so moderation and privacy changes take effect on the next visit.
+    if (page && !name.startsWith('add/')) cache.set(name, { page, time: Date.now() });
     return page;
   }
 
