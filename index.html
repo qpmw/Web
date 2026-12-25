@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://dkrbsvunwfqzlshtejds.supabase.co" crossorigin>
-<title>My Site – create and share HTML pages</title>
-<meta name="description" content="My Site lets you create, edit and publish simple HTML pages and files.">
+<title>Web – create and share HTML pages</title>
+<meta name="description" content="Web lets you create, edit and publish simple HTML pages and files.">
 <style>
   :root{color-scheme:dark}
   body{margin:0;min-height:100vh;padding:24px;box-sizing:border-box;text-align:center;display:grid;place-content:center;justify-items:center;gap:18px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}
@@ -19,8 +19,8 @@
 </head>
 <body>
 <div class="ring" role="status" aria-label="Loading"></div>
-<h1 class="name">My Site</h1>
-<p style="max-width:52ch;line-height:1.6;margin:0">My Site is a free web app for creating, editing and publishing simple HTML pages and text files. You can read about it and view published pages without an account. Signing in (email, Google or GitHub) is only needed to create and manage your own pages; we use your email, name and profile picture to identify your account.</p>
+<h1 class="name">Web</h1>
+<p style="max-width:52ch;line-height:1.6;margin:0">Web is a free web app for creating, editing and publishing simple HTML pages and text files. You can read about it and view published pages without an account. Signing in (email, Google or GitHub) is only needed to create and manage your own pages; we use your email, name and profile picture to identify your account.</p>
 <p style="margin:0"><a style="color:#fff" href="privacy.html">Privacy Policy</a> · <a style="color:#fff" href="terms.html">Terms of Service</a></p>
 <noscript>JavaScript is needed to use the app.</noscript>
 <script>
@@ -89,7 +89,7 @@
   function showUser(page, content) {
     write(shell);
     document.title = page.title || slug;
-    const bar = Object.assign(document.createElement('a'), { href: '#/', textContent: '← My Site · user-created page' });
+    const bar = Object.assign(document.createElement('a'), { href: '#/', textContent: '← Web · user-created page' });
     const isHtml = /\.html?$/.test(slug) || (!/\.[a-z0-9]+$/.test(slug) && page.user_html.trimStart().startsWith('<'));
     const view = document.createElement(isHtml ? 'iframe' : 'pre');
     if (isHtml) {
@@ -101,6 +101,12 @@
       view.textContent = content;
     }
     document.body.append(bar, view);
+    // The tab icon comes from the page's <link rel="icon">
+    if (isHtml) try {
+      const href = new DOMParser().parseFromString(content, 'text/html').querySelector('link[rel~="icon"]')?.getAttribute('href');
+      const url = href && new URL(href, location.origin + location.pathname);
+      if (url && ['https:', 'data:'].includes(url.protocol)) document.querySelector('link[rel="icon"]').href = url.href;
+    } catch { /* invalid icon address */ }
   }
 
   function showError(title, text) {
@@ -143,6 +149,7 @@
 
   go();
 })();
+  console.log("v-4");
 </script>
 </body>
 </html>
