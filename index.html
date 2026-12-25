@@ -7,9 +7,14 @@
 <link rel="preconnect" href="https://dkrbsvunwfqzlshtejds.supabase.co" crossorigin>
 <title>Web – create and share HTML pages</title>
 <meta name="description" content="Web lets you create, edit and publish simple HTML pages and files.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('web-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}</script>
 <style>
   :root{color-scheme:dark}
+  :root[data-theme="light"]{color-scheme:light}
   body{margin:0;min-height:100vh;padding:24px;box-sizing:border-box;text-align:center;display:grid;place-content:center;justify-items:center;gap:18px;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif}
+  :root[data-theme="light"] body{background:#f4f6fb;color:#141827}
+  :root[data-theme="light"] .ring{background:conic-gradient(#0000,#6455e8)}
+  :root[data-theme="light"] a{color:#6455e8!important}
   .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(#0000,#fff);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 0);animation:spin .9s linear infinite}
   .name{font-weight:700;letter-spacing:.3em;animation:pulse 1.4s ease-in-out infinite alternate}
   @keyframes spin{to{transform:rotate(1turn)}}
