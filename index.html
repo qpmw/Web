@@ -90,6 +90,15 @@
     write(shell);
     document.title = page.title || slug;
     const bar = Object.assign(document.createElement('a'), { href: '#/', textContent: '← Web · user-created page' });
+    // A media address holds a link to the uploaded file
+    const link = content.trim();
+    if (link.startsWith(SUPABASE_URL + '/storage/v1/object/public/files/') && !/\s/.test(link)) {
+      const tag = /\.(mp4|webm|ogv|mov)$/i.test(link) ? 'video' : /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(link) ? 'audio' : 'img';
+      const media = Object.assign(document.createElement(tag), { src: link, controls: tag !== 'img' });
+      media.style.cssText = 'margin:auto;max-width:100%;max-height:85vh;padding:12px;box-sizing:border-box';
+      document.body.append(bar, media);
+      return;
+    }
     const isHtml = /\.html?$/.test(slug) || (!/\.[a-z0-9]+$/.test(slug) && page.user_html.trimStart().startsWith('<'));
     const view = document.createElement(isHtml ? 'iframe' : 'pre');
     if (isHtml) {
@@ -149,7 +158,7 @@
 
   go();
 })();
-  console.log("v-4");
+  console.log("v5");
 </script>
 </body>
 </html>
