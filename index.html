@@ -277,7 +277,7 @@
       if (page.title) document.title = page.title + ' — Web';
       const seoDescription = (page.seo_description || document.head.querySelector('meta[name="description"]')?.content || '').trim().slice(0, 320);
       if (seoDescription) setSeoMeta('description', seoDescription);
-      const noIndexPages = new Set(['admin-backup', 'assets/app.css', 'assets/app.js', 'assets/logo', 'files', 'login', 'messages', 'my-pages', 'profile', 'settings', 'support']);
+      const noIndexPages = new Set(['account-management', 'admin-backup', 'assets/app.css', 'assets/app.js', 'assets/logo', 'files', 'login', 'messages', 'my-pages', 'profile', 'settings', 'support']);
       setSeoMeta('robots', noIndexPages.has(slug) ? 'noindex,nofollow' : 'index,follow');
       setSeoMeta('og:title', (page.title || 'Web') + ' — Web', true);
       setSeoMeta('og:description', seoDescription, true);
