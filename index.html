@@ -264,6 +264,17 @@
       : (queryPage || '');
     slug = route.split('?')[0].replace(/\/+$/, '') || 'home';
     try {
+      const { data: activeSession } = await db.auth.getSession().catch(() => ({ data: { session: null } }));
+      if (activeSession?.session?.user) {
+        const { data: accountOverview, error: accountOverviewError } = await db.rpc('get_my_account_overview');
+        if (!accountOverviewError && !accountOverview?.is_admin && accountOverview?.account_status && accountOverview.account_status !== 'normal') {
+          const allowedRestrictedRoutes = new Set(['profile', 'support', 'login']);
+          if (!allowedRestrictedRoutes.has(slug)) {
+            location.hash = '#/support';
+            return;
+          }
+        }
+      }
       const page = await getPage(slug);
       if (!page) {
         if (mine !== turn) return;
