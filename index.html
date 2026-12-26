@@ -266,8 +266,8 @@
     try {
       const { data: activeSession } = await db.auth.getSession().catch(() => ({ data: { session: null } }));
       if (activeSession?.session?.user) {
-        const { data: accountOverview, error: accountOverviewError } = await db.rpc('get_my_account_overview');
-        if (!accountOverviewError && !accountOverview?.is_admin && accountOverview?.account_status && accountOverview.account_status !== 'normal') {
+        const { data: accountOverview, error: accountOverviewError } = await db.rpc('get_my_account_status');
+        if (!accountOverviewError && !accountOverview?.is_admin && accountOverview?.status && accountOverview.status !== 'normal') {
           const allowedRestrictedRoutes = new Set(['profile', 'support', 'login']);
           if (!allowedRestrictedRoutes.has(slug)) {
             location.hash = '#/support';
