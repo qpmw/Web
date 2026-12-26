@@ -266,7 +266,25 @@
     try {
       const { data: activeSession } = await db.auth.getSession().catch(() => ({ data: { session: null } }));
       if (activeSession?.session?.user) {
-        const { data: accountOverview, error: accountOverviewError } = await db.rpc('get_my_account_status');
+        let { data: accountOverview, error: accountOverviewError } = await db.rpc('get_my_account_status');
+        if (!accountOverviewError && !accountOverview?.is_admin && accountOverview?.status === 'deleted') {
+          try {
+            await fetch(SUPABASE_URL + '/functions/v1/account-admin', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_KEY,
+                'Authorization': 'Bearer ' + activeSession.session.access_token
+              },
+              body: JSON.stringify({ action: 'restore_deleted_account' }),
+              cache: 'no-store'
+            });
+            const restored = await db.rpc('get_my_account_status');
+            if (!restored.error) accountOverview = restored.data;
+          } catch (restoreError) {
+            console.warn('Could not restore a pending account deletion:', restoreError);
+          }
+        }
         if (!accountOverviewError && !accountOverview?.is_admin && accountOverview?.status && accountOverview.status !== 'normal') {
           const allowedRestrictedRoutes = new Set(['profile', 'support', 'login']);
           if (!allowedRestrictedRoutes.has(slug)) {
