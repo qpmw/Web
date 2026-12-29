@@ -71,6 +71,14 @@ begin
     raise exception 'platform_public_status must return its singleton row';
   end if;
 
+  if exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.admin_audit_log'::regclass
+      and conname = 'admin_audit_log_actor_user_id_fkey'
+  ) then
+    raise exception 'audit actor IDs must remain historical when an auth user is deleted';
+  end if;
+
   if not exists (
     select 1 from pg_trigger
     where tgname = 'site_profiles_enforce_platform_read_only'
