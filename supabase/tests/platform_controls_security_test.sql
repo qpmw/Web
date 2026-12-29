@@ -70,6 +70,33 @@ begin
   ) then
     raise exception 'platform_public_status must return its singleton row';
   end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'site_profiles_enforce_platform_read_only'
+      and not tgisinternal
+  ) then
+    raise exception 'site_profiles must enforce platform read-only mode';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'site_pages_enforce_platform_read_only'
+      and not tgisinternal
+  ) then
+    raise exception 'site_pages must enforce platform read-only mode';
+  end if;
+
+  if exists (
+    select 1 from public.platform_settings
+    where site_creation_enabled
+       or publishing_enabled
+       or uploads_enabled
+       or ai_enabled
+       or payments_enabled
+  ) then
+    raise exception 'Unimplemented features must remain disabled until backend enforcement is deployed';
+  end if;
 end;
 $$;
 
