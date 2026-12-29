@@ -1,10 +1,10 @@
 # SpeciSite Supabase database
 
-This folder contains the four migration files added during the December 29, 2026 hardening work.
+This folder contains the five migration files added during the December 29, 2026 hardening work.
 
 ## Migration history caveat
 
-The connected Supabase database reports 22 applied migrations. The first 18 migrations predate this repository mirror and their original SQL has not yet been exported into this folder. The four migrations added during the hardening work are present here.
+The connected Supabase database reports 23 applied migrations. The first 18 migrations predate this repository mirror and their original SQL has not yet been exported into this folder. The five migrations added during the hardening work are present here.
 
 Do not use this repository alone to recreate, reset, or provision a replacement database yet. Before doing that, export the current schema, policies, triggers, functions, grants, and extension configuration from the live project and reconcile it with the original 18 migration records. The migration names in Supabase history are not a substitute for their SQL source.
 
@@ -27,7 +27,7 @@ Do not use this repository alone to recreate, reset, or provision a replacement 
 - Site creation and publishing remain disabled and are not yet wired to complete user-facing server paths. The upload switch is enforced by the Arvan bridge, but that bridge is still administrator-only; the full per-user storage API and quota enforcement are not built. AI remains disabled until its gateway exists.
 - Maintenance mode still needs to be checked by the website router and every relevant backend/API path before it can be considered a full maintenance mode.
 
-`admin_audit_log` is append-only for application roles. The registered administrator can read it; the client roles cannot insert, update, or delete records. Triggers record changes to platform settings and the internal platform page repository.
+`admin_audit_log` is append-only for application roles. The registered administrator can read it; the client roles cannot insert, update, or delete records. Its actor UUID is historical and has no foreign key, so deleting an Auth user cannot rewrite prior audit records. Triggers record changes to platform settings and the internal platform page repository.
 
 ## Verification
 
