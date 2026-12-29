@@ -1,10 +1,10 @@
 # SpeciSite Supabase database
 
-This folder contains the migration files added during the December 29, 2026 hardening work.
+This folder contains the four migration files added during the December 29, 2026 hardening work.
 
 ## Migration history caveat
 
-The connected Supabase database reports 21 applied migrations. The first 18 migrations predate this repository mirror and their original SQL has not yet been exported into this folder. Only the three migrations added during the current hardening work are present here.
+The connected Supabase database reports 22 applied migrations. The first 18 migrations predate this repository mirror and their original SQL has not yet been exported into this folder. The four migrations added during the hardening work are present here.
 
 Do not use this repository alone to recreate, reset, or provision a replacement database yet. Before doing that, export the current schema, policies, triggers, functions, grants, and extension configuration from the live project and reconcile it with the original 18 migration records. The migration names in Supabase history are not a substitute for their SQL source.
 
@@ -19,9 +19,13 @@ Do not use this repository alone to recreate, reset, or provision a replacement 
 
 ## Platform controls
 
-`platform_settings` is a singleton control plane for maintenance mode and feature kill-switches. It deliberately contains only non-secret operational flags. `read_only_mode` is enforced by database triggers on the current writable application tables. Maintenance mode and the other feature flags still need to be checked by each backend/API path before they can be considered fully enforced.
+`platform_settings` is a singleton control plane for maintenance mode and feature kill-switches. It deliberately contains only non-secret operational flags.
 
-Until each feature has a complete backend implementation, the site-creation, publishing, upload, AI, and payment switches are initialized to disabled.
+- `read_only_mode` is enforced by database triggers on the current writable application tables.
+- `registrations_enabled` is enforced by a trigger on `auth.users`; `maintenance_mode` and `read_only_mode` also block new account creation.
+- `payments_enabled` blocks creation of new rows in `site_payments`.
+- Site creation, publishing, file uploads, and AI switches remain disabled and are not yet wired to complete user-facing server paths.
+- Maintenance mode still needs to be checked by the website router and every relevant backend/API path before it can be considered a full maintenance mode.
 
 `admin_audit_log` is append-only for application roles. The registered administrator can read it; the client roles cannot insert, update, or delete records. Triggers record changes to platform settings and the internal platform page repository.
 
