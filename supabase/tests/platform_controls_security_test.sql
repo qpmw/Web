@@ -87,6 +87,22 @@ begin
     raise exception 'site_pages must enforce platform read-only mode';
   end if;
 
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'auth_users_guard_platform_registration'
+      and not tgisinternal
+  ) then
+    raise exception 'auth.users must enforce the registration kill switch';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'site_payments_guard_platform_toggle'
+      and not tgisinternal
+  ) then
+    raise exception 'site_payments must enforce the payment kill switch';
+  end if;
+
   if exists (
     select 1 from public.platform_settings
     where site_creation_enabled
