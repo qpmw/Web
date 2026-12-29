@@ -24,7 +24,7 @@ Do not use this repository alone to recreate, reset, or provision a replacement 
 - `read_only_mode` is enforced by database triggers on the current writable application tables.
 - `registrations_enabled` is enforced by a trigger on `auth.users`; `maintenance_mode` and `read_only_mode` also block new account creation.
 - `payments_enabled` blocks creation of new rows in `site_payments`.
-- Site creation, publishing, file uploads, and AI switches remain disabled and are not yet wired to complete user-facing server paths.
+- Site creation and publishing remain disabled and are not yet wired to complete user-facing server paths. The upload switch is enforced by the Arvan bridge, but that bridge is still administrator-only; the full per-user storage API and quota enforcement are not built. AI remains disabled until its gateway exists.
 - Maintenance mode still needs to be checked by the website router and every relevant backend/API path before it can be considered a full maintenance mode.
 
 `admin_audit_log` is append-only for application roles. The registered administrator can read it; the client roles cannot insert, update, or delete records. Triggers record changes to platform settings and the internal platform page repository.
